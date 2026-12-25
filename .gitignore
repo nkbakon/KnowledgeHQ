@@ -1,0 +1,21 @@
+
+# Virtual environments
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables and secrets
+.env
+.env.*
+
+# Allow environment variable template
+!.env.example
+
+# Uploaded company documents
+uploads/
+
+# IDE settings
+.vscode/
