@@ -7,4 +7,5 @@ An employee could ask:
 - What is our company's refund policy?
 - How do I submit a travel reimbursement request?
 - What is the procedure for onboarding a new customer?
+
 The AI will answer using the company's actual documents rather than relying solely on its general knowledge.
