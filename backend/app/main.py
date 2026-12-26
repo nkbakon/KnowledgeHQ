@@ -1,18 +1,28 @@
 
 from fastapi import FastAPI
 
+from app.core.config import settings
+from app.api.routes.documents import router as documents_router
+
+
 app = FastAPI(
-    title="KnowledgeHQ API",
+    title=f"{settings.app_name} API",
     description="AI Business Knowledge Assistant",
-    version="1.0.0"
+    version=settings.app_version
+)
+
+
+app.include_router(
+    documents_router,
+    prefix="/api/v1"
 )
 
 
 @app.get("/")
 def root():
     return {
-        "name": "KnowledgeHQ",
-        "version": "1.0.0",
+        "name": settings.app_name,
+        "version": settings.app_version,
         "message": "Welcome to KnowledgeHQ API"
     }
 
@@ -21,5 +31,5 @@ def root():
 def health_check():
     return {
         "status": "healthy",
-        "service": "KnowledgeHQ API"
+        "service": settings.app_name
     }
