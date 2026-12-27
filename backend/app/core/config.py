@@ -1,5 +1,7 @@
+
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +12,22 @@ class Settings(BaseSettings):
     app_name: str = "KnowledgeHQ"
     app_version: str = "1.0.0"
     database_url: str
+
+    upload_dir: Path = Path("uploads")
+    max_upload_size_mb: int = Field(default=20, gt=0)
+    max_pdf_pages: int = Field(default=500, gt=0)
+    max_extracted_characters: int = Field(
+        default=2_000_000,
+        gt=0
+    )
+
+    @property
+    def upload_path(self) -> Path:
+        return (BASE_DIR / self.upload_dir).resolve()
+
+    @property
+    def max_upload_size_bytes(self) -> int:
+        return self.max_upload_size_mb * 1024 * 1024
 
     model_config = SettingsConfigDict(
         env_file=BASE_DIR / ".env",

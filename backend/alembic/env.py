@@ -6,7 +6,7 @@ from alembic import context
 
 from app.core.config import settings
 from app.db.session import Base
-from app.models.document import Document
+import app.models
 
 
 config = context.config

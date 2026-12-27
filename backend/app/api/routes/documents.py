@@ -1,16 +1,41 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+
+from typing import Annotated
+
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Response,
+    UploadFile,
+    status
+)
+
+from fastapi.encoders import jsonable_encoder
+from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
-from app.schemas.document import DocumentCreate, DocumentResponse
+
+from app.schemas.document import (
+    DocumentCreate,
+    DocumentResponse,
+    DocumentPageResponse
+)
+
 from app.services import document_service
 
+from app.services.storage_service import (
+    StorageError,
+    FileTooLargeError
+)
 
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"]
 )
-
 
 @router.post(
     "",
@@ -18,11 +43,52 @@ router = APIRouter(
     status_code=status.HTTP_201_CREATED
 )
 def create_document(
-    data: DocumentCreate,
+    title: Annotated[
+        str,
+        Form(min_length=1, max_length=255)
+    ],
+    file: Annotated[UploadFile, File()],
+    description: Annotated[
+        str | None,
+        Form(max_length=5000)
+    ] = None,
     db: Session = Depends(get_db)
 ):
-    return document_service.create_document(db, data)
 
+    try:
+        data = DocumentCreate(
+            title=title,
+            description=description
+        )
+
+        return document_service.create_document(
+            db,
+            data,
+            file
+        )
+
+    except ValidationError as exc:
+        raise HTTPException(
+            status_code=422,
+            detail=jsonable_encoder(
+                exc.errors(include_context=False)
+            )
+        ) from exc
+
+    except FileTooLargeError as exc:
+        raise HTTPException(
+            status_code=413,
+            detail=str(exc)
+        ) from exc
+
+    except StorageError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc)
+        ) from exc
+
+    finally:
+        file.file.close()
 
 @router.get(
     "",
@@ -39,7 +105,6 @@ def list_documents(
         limit
     )
 
-
 @router.get(
     "/{document_id}",
     response_model=DocumentResponse
@@ -48,6 +113,7 @@ def get_document(
     document_id: int,
     db: Session = Depends(get_db)
 ):
+
     document = document_service.get_document(
         db,
         document_id
@@ -61,15 +127,15 @@ def get_document(
 
     return document
 
-
-@router.delete(
-    "/{document_id}",
-    status_code=status.HTTP_204_NO_CONTENT
+@router.post(
+    "/{document_id}/process",
+    response_model=DocumentResponse
 )
-def delete_document(
+def process_document(
     document_id: int,
     db: Session = Depends(get_db)
 ):
+
     document = document_service.get_document(
         db,
         document_id
@@ -81,7 +147,84 @@ def delete_document(
             detail="Document not found"
         )
 
-    document_service.delete_document(db, document)
+    try:
+        return document_service.process_document(
+            db,
+            document
+        )
+
+    except document_service.DocumentConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc)
+        ) from exc
+
+@router.get(
+    "/{document_id}/pages",
+    response_model=list[DocumentPageResponse]
+)
+def get_document_pages(
+    document_id: int,
+    skip: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+
+    document = document_service.get_document(
+        db,
+        document_id
+    )
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    if document.status != "completed":
+        raise HTTPException(
+            status_code=409,
+            detail="Document extraction is not completed"
+        )
+
+    return document_service.get_document_pages(
+        db,
+        document_id,
+        skip,
+        limit
+    )
+
+@router.delete(
+    "/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT
+)
+def delete_document(
+    document_id: int,
+    db: Session = Depends(get_db)
+):
+
+    document = document_service.get_document(
+        db,
+        document_id
+    )
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found"
+        )
+
+    try:
+        document_service.delete_document(
+            db,
+            document
+        )
+
+    except document_service.DocumentConflictError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc)
+        ) from exc
 
     return Response(
         status_code=status.HTTP_204_NO_CONTENT
