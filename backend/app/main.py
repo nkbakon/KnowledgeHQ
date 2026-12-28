@@ -3,6 +3,7 @@ from fastapi import FastAPI
 
 from app.core.config import settings
 from app.api.routes.documents import router as documents_router
+from app.api.routes import ai
 
 
 app = FastAPI(
@@ -33,3 +34,8 @@ def health_check():
         "status": "healthy",
         "service": settings.app_name
     }
+
+app.include_router(
+    ai.router,
+    prefix="/api/v1"
+)

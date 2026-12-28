@@ -1,7 +1,6 @@
-
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,15 +8,54 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
+
     app_name: str = "KnowledgeHQ"
     app_version: str = "1.0.0"
     database_url: str
 
+    # Document storage settings
+
     upload_dir: Path = Path("uploads")
-    max_upload_size_mb: int = Field(default=20, gt=0)
-    max_pdf_pages: int = Field(default=500, gt=0)
+
+    max_upload_size_mb: int = Field(
+        default=20,
+        gt=0
+    )
+
+    max_pdf_pages: int = Field(
+        default=500,
+        gt=0
+    )
+
     max_extracted_characters: int = Field(
         default=2_000_000,
+        gt=0
+    )
+
+    # Gemini settings
+
+    gemini_api_key: SecretStr = SecretStr("")
+
+    gemini_model: str = "gemini-2.5-flash"
+
+    gemini_temperature: float = Field(
+        default=0.2,
+        ge=0,
+        le=2
+    )
+
+    gemini_max_output_tokens: int = Field(
+        default=4096,
+        gt=0
+    )
+
+    gemini_max_input_tokens: int = Field(
+        default=16000,
+        gt=0
+    )
+
+    ai_max_context_characters: int = Field(
+        default=30000,
         gt=0
     )
 
