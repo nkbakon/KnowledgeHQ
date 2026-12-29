@@ -32,6 +32,22 @@ from app.services.storage_service import (
     FileTooLargeError
 )
 
+from fastapi import Query
+
+from app.schemas.indexing import (
+    IndexResponse,
+    IndexStatusResponse,
+    ChunkListResponse
+)
+
+from app.services import indexing_service
+
+from app.services.embedding_service import (
+    EmbeddingServiceError,
+    EmbeddingConfigurationError,
+    EmbeddingRateLimitError
+)
+
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"]
@@ -229,3 +245,125 @@ def delete_document(
     return Response(
         status_code=status.HTTP_204_NO_CONTENT
     )
+
+
+@router.post(
+    "/{document_id}/index",
+    response_model=IndexResponse
+)
+def index_document(
+    document_id: int,
+    db: Session = Depends(get_db)
+):
+
+    try:
+
+        return indexing_service.index_document(
+            db,
+            document_id
+        )
+
+    except indexing_service.IndexDocumentNotFoundError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        ) from exc
+
+    except (
+        indexing_service.IndexDocumentNotReadyError,
+        indexing_service.IndexInProgressError,
+        indexing_service.IndexContentChangedError
+    ) as exc:
+
+        raise HTTPException(
+            status_code=409,
+            detail=str(exc)
+        ) from exc
+
+    except indexing_service.IndexLimitError as exc:
+
+        raise HTTPException(
+            status_code=413,
+            detail=str(exc)
+        ) from exc
+
+    except EmbeddingConfigurationError as exc:
+
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc)
+        ) from exc
+
+    except EmbeddingRateLimitError as exc:
+
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc)
+        ) from exc
+
+    except EmbeddingServiceError as exc:
+
+        raise HTTPException(
+            status_code=502,
+            detail=str(exc)
+        ) from exc
+
+    except indexing_service.IndexingServiceError as exc:
+
+        raise HTTPException(
+            status_code=500,
+            detail=str(exc)
+        ) from exc
+
+
+@router.get(
+    "/{document_id}/index-status",
+    response_model=IndexStatusResponse
+)
+def get_index_status(
+    document_id: int,
+    db: Session = Depends(get_db)
+):
+
+    try:
+
+        return indexing_service.get_index_status(
+            db,
+            document_id
+        )
+
+    except indexing_service.IndexDocumentNotFoundError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        ) from exc
+
+
+@router.get(
+    "/{document_id}/chunks",
+    response_model=ChunkListResponse
+)
+def get_document_chunks(
+    document_id: int,
+    offset: int = Query(default=0, ge=0),
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db)
+):
+
+    try:
+
+        return indexing_service.get_document_chunks(
+            db,
+            document_id,
+            offset,
+            limit
+        )
+
+    except indexing_service.IndexDocumentNotFoundError as exc:
+
+        raise HTTPException(
+            status_code=404,
+            detail=str(exc)
+        ) from exc

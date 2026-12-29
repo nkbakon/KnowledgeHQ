@@ -102,3 +102,27 @@ class Document(Base):
         passive_deletes=True,
         order_by="DocumentPage.section_number"
     )
+
+    indexing_status: Mapped[str] = mapped_column(
+        String(20),
+        nullable=False,
+        default="not_indexed",
+        server_default="not_indexed"
+    )
+
+    indexed_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True
+    )
+
+    chunk_count: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
+    )
+
+    indexing_error: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True
+    )

@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -72,6 +72,48 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    # Document chunking settings
+
+    chunk_size: int = Field(
+        default=1000,
+        gt=0
+    )
+
+    chunk_overlap: int = Field(
+        default=150,
+        ge=0
+    )
+
+    max_chunks_per_document: int = Field(
+        default=2000,
+        gt=0
+    )
+
+    # Embedding settings
+
+    gemini_embedding_model: str = "gemini-embedding-001"
+
+    gemini_embedding_dimensions: int = Field(
+        default=768,
+        gt=0
+    )
+
+    gemini_embedding_batch_size: int = Field(
+        default=16,
+        ge=1,
+        le=100
+    )
+
+    @model_validator(mode="after")
+    def validate_chunk_settings(self):
+
+        if self.chunk_overlap >= self.chunk_size:
+            raise ValueError(
+                "Chunk overlap must be smaller than chunk size"
+            )
+
+        return self
 
 
 settings = Settings()
