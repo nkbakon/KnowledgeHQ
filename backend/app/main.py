@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from app.core.config import settings
 from app.api.routes.documents import router as documents_router
 from app.api.routes import ai
+from app.api.routes import search
 
 
 app = FastAPI(
@@ -37,5 +38,10 @@ def health_check():
 
 app.include_router(
     ai.router,
+    prefix="/api/v1"
+)
+
+app.include_router(
+    search.router,
     prefix="/api/v1"
 )

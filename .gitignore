@@ -19,3 +19,6 @@ uploads/
 
 # IDE settings
 .vscode/
+
+backups/
+*.dump

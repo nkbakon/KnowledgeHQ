@@ -2,6 +2,8 @@ from pathlib import Path
 
 from pydantic import Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Literal, Annotated
+from pydantic import BeforeValidator
 
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -94,10 +96,10 @@ class Settings(BaseSettings):
 
     gemini_embedding_model: str = "gemini-embedding-001"
 
-    gemini_embedding_dimensions: int = Field(
-        default=768,
-        gt=0
-    )
+    gemini_embedding_dimensions: Annotated[
+        Literal[768],
+        BeforeValidator(int)
+    ] = 768
 
     gemini_embedding_batch_size: int = Field(
         default=16,
@@ -111,6 +113,49 @@ class Settings(BaseSettings):
         if self.chunk_overlap >= self.chunk_size:
             raise ValueError(
                 "Chunk overlap must be smaller than chunk size"
+            )
+
+        return self
+
+    # Semantic search settings
+
+    search_default_top_k: int = Field(
+        default=5,
+        ge=1,
+        le=100
+    )
+
+    search_max_top_k: int = Field(
+        default=20,
+        ge=1,
+        le=100
+    )
+
+    search_default_min_similarity: float = Field(
+        default=0.0,
+        ge=-1.0,
+        le=1.0
+    )
+
+    hnsw_ef_search: int = Field(
+        default=100,
+        ge=1,
+        le=1000
+    )
+
+    @model_validator(mode="after")
+    def validate_search_settings(self):
+
+        if self.search_default_top_k > self.search_max_top_k:
+
+            raise ValueError(
+                "Default Top-K cannot exceed maximum Top-K"
+            )
+
+        if self.hnsw_ef_search < self.search_max_top_k:
+
+            raise ValueError(
+                "HNSW ef_search must be at least maximum Top-K"
             )
 
         return self

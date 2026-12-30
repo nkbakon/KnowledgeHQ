@@ -5,6 +5,7 @@ anyio==4.16.0
 certifi==2026.11.20
 charset-normalizer==3.5.3
 click==8.5.1
+colorama==0.4.6
 distro==1.9.0
 fastapi==0.168.5
 flatbuffers==26.12.11
@@ -17,6 +18,7 @@ httptools==0.9.0
 httpx==0.29.0
 httpx2==2.18.4
 idna==3.22
+iniconfig==2.3.1
 jsonpatch==1.49
 jsonpointer==3.13
 langchain-core==1.9.8
@@ -32,6 +34,8 @@ numpy==2.5.5
 onnxruntime==1.32.0
 opentelemetry-api==1.46.2
 packaging==26.4
+pgvector==0.5.1
+pluggy==1.7.0
 protobuf==7.37.1
 psutil==7.2.2
 psycopg==3.3.11
@@ -41,9 +45,11 @@ pyasn1_modules==0.4.2
 pydantic==2.14.4
 pydantic-settings==2.16.4
 pydantic_core==2.50.5
+Pygments==2.21.1
 pymupdf==2.3
 pymupdf4llm==2.3
 pymupdf_layout==2.3
+pytest==9.2.0
 python-docx==1.2.0
 python-dotenv==1.2.4
 python-multipart==0.0.37

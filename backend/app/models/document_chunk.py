@@ -11,11 +11,12 @@ from sqlalchemy import (
     func
 )
 
-from sqlalchemy.dialects.postgresql import JSONB
+from pgvector.sqlalchemy import Vector
 
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.session import Base
+from sqlalchemy import Index
 
 
 class DocumentChunk(Base):
@@ -23,11 +24,26 @@ class DocumentChunk(Base):
     __tablename__ = "document_chunks"
 
     __table_args__ = (
+
         UniqueConstraint(
             "document_page_id",
             "chunk_index",
             name="uq_document_page_chunk"
         ),
+
+        Index(
+            "ix_document_chunks_embedding_hnsw",
+            "embedding",
+            postgresql_using="hnsw",
+            postgresql_ops={
+                "embedding": "vector_cosine_ops"
+            },
+            postgresql_with={
+                "m": 16,
+                "ef_construction": 64
+            }
+        ),
+
     )
 
     id: Mapped[int] = mapped_column(
@@ -79,7 +95,7 @@ class DocumentChunk(Base):
     )
 
     embedding: Mapped[list[float]] = mapped_column(
-        JSONB,
+        Vector(768),
         nullable=False
     )
 
