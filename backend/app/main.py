@@ -5,6 +5,7 @@ from app.core.config import settings
 from app.api.routes.documents import router as documents_router
 from app.api.routes import ai
 from app.api.routes import search
+from app.api.routes import chat
 
 
 app = FastAPI(
@@ -43,5 +44,10 @@ app.include_router(
 
 app.include_router(
     search.router,
+    prefix="/api/v1"
+)
+
+app.include_router(
+    chat.router,
     prefix="/api/v1"
 )

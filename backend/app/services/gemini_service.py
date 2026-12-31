@@ -8,6 +8,15 @@ from pydantic import ValidationError
 from app.core.config import settings
 from app.schemas.ai import GroundedAnswer, TokenUsage
 
+from app.schemas.chat import (
+    GeneratedAnswer,
+    ChatUsage
+)
+
+from app.prompts.rag import (
+    RAG_SYSTEM_INSTRUCTION
+)
+
 
 logger = logging.getLogger(__name__)
 
@@ -223,3 +232,111 @@ class GeminiService:
             ) from exc
 
         return answer, result
+
+    def count_rag_tokens(
+        self,
+        prompt: str
+    ) -> int:
+
+        response = self.client.models.count_tokens(
+            model=settings.gemini_model,
+            contents=(
+                RAG_SYSTEM_INSTRUCTION
+                + "\n\n"
+                + GeneratedAnswer.model_json_schema().__str__()
+                + "\n\n"
+                + prompt
+            )
+        )
+
+        if response.total_tokens is None:
+
+            raise RuntimeError(
+                "Gemini did not return a token count"
+            )
+
+        return response.total_tokens
+
+    
+    def generate_rag_answer(
+        self,
+        prompt: str
+    ) -> tuple[GeneratedAnswer, ChatUsage]:
+
+        response = self.client.models.generate_content(
+            model=settings.gemini_model,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                system_instruction=RAG_SYSTEM_INSTRUCTION,
+                temperature=settings.rag_temperature,
+                max_output_tokens=(
+                    settings.rag_max_output_tokens
+                ),
+                response_mime_type="application/json",
+                response_schema=GeneratedAnswer
+            )
+        )
+
+        if not response.candidates:
+
+            raise RuntimeError(
+                "Gemini returned no answer candidates"
+            )
+
+        finish_reason = (
+            response.candidates[0].finish_reason
+        )
+
+        if finish_reason != types.FinishReason.STOP:
+
+            raise RuntimeError(
+                "Gemini did not complete the response"
+            )
+
+        if not response.text:
+
+            raise RuntimeError(
+                "Gemini returned an empty response"
+            )
+
+        generated_answer = (
+            GeneratedAnswer.model_validate_json(
+                response.text
+            )
+        )
+
+        metadata = response.usage_metadata
+
+        usage = ChatUsage(
+            prompt_tokens=(
+                getattr(
+                    metadata,
+                    "prompt_token_count",
+                    0
+                ) or 0
+            ),
+            output_tokens=(
+                getattr(
+                    metadata,
+                    "candidates_token_count",
+                    0
+                ) or 0
+            ),
+            thinking_tokens=(
+                getattr(
+                    metadata,
+                    "thoughts_token_count",
+                    0
+                ) or 0
+            ),
+            total_tokens=(
+                getattr(
+                    metadata,
+                    "total_token_count",
+                    0
+                ) or 0
+            )
+        )
+
+        return generated_answer, usage
+

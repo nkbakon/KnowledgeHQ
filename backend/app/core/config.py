@@ -160,5 +160,73 @@ class Settings(BaseSettings):
 
         return self
 
+    # RAG settings
+
+    rag_top_k: int = Field(
+        default=10,
+        ge=1,
+        le=100
+    )
+
+    rag_max_context_chunks: int = Field(
+        default=6,
+        ge=1,
+        le=20
+    )
+
+    rag_min_similarity: float = Field(
+        default=0.35,
+        ge=-1.0,
+        le=1.0
+    )
+
+    rag_max_input_tokens: int = Field(
+        default=6000,
+        ge=1000
+    )
+
+    rag_max_output_tokens: int = Field(
+        default=2048,
+        ge=256
+    )
+
+    rag_token_safety_margin: int = Field(
+        default=512,
+        ge=0
+    )
+
+    rag_temperature: float = Field(
+        default=0.1,
+        ge=0.0,
+        le=2.0
+    )
+
+    @model_validator(mode="after")
+    def validate_rag_settings(self):
+
+        if self.rag_top_k > self.search_max_top_k:
+
+            raise ValueError(
+                "RAG Top-K cannot exceed search maximum Top-K"
+            )
+
+        if self.rag_max_context_chunks > self.rag_top_k:
+
+            raise ValueError(
+                "Maximum context chunks cannot exceed RAG Top-K"
+            )
+
+        if (
+            self.rag_max_input_tokens
+            - self.rag_token_safety_margin
+            < 500
+        ):
+
+            raise ValueError(
+                "RAG input token budget is too small"
+            )
+
+        return self
+
 
 settings = Settings()
